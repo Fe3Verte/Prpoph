@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Foto prima e dopo</title>
+<meta name="claude:search" content="App per creare schede paziente, caricare le foto del prima e scattare il dopo vedendo il prima in trasparenza sulla fotocamera, con livella e griglia. Include confronto con slider. Dati salvati solo nel browser del dispositivo.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f5f3;--fg:#1f1f1f;--mut:#6b6b6b;--card:#fff;--line:#d9d6d0;--acc:#0f766e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161616;--fg:#eee;--mut:#9a9a9a;--card:#222;--line:#3a3a3a;--acc:#2dd4bf}}
+:root[data-theme="dark"]{--bg:#161616;--fg:#eee;--mut:#9a9a9a;--card:#222;--line:#3a3a3a;--acc:#2dd4bf}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:2px 0 12px}
+input,select,button{font:inherit;font-size:15px}
+input[type=text]{flex:1;min-width:0;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+button,.btn{padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;display:inline-block;text-align:center}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}
+.pl{display:flex;justify-content:space-between;align-items:center;width:100%;border-radius:12px;padding:14px;margin-bottom:8px;text-align:left}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.card{border:1px solid var(--line);background:var(--card);border-radius:12px;overflow:hidden}
+.card .im{position:relative;aspect-ratio:1}
+.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card .tg{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 8px;border-radius:999px}
+.card .ac{display:flex;gap:6px;padding:8px}
+.card .ac button{flex:1;padding:8px 4px;font-size:13px}
+.note{font-size:13px;color:var(--mut);line-height:1.5}
+.scr{position:fixed;inset:0;background:#000;color:#fff;display:none;flex-direction:column;z-index:20}
+.scr.show{display:flex}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 8px}
+.bar button{background:rgba(255,255,255,.14);border-color:transparent;color:#fff}
+.ttl{font-size:14px;text-align:center;flex:1}
+#wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#box{position:relative;background:#111;overflow:hidden}
+#box video,#box img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#ghost{pointer-events:none}#box #ghost{object-fit:contain}#vid{transform-origin:center}#zr{display:none;align-items:center;gap:10px;padding:0 18px;font-size:13px;color:#ddd}#zr input{flex:1;accent-color:#2dd4bf}
+#gridc{position:absolute;inset:0;pointer-events:none;display:none;background:
+linear-gradient(to right,transparent calc(50% - .5px),rgba(255,255,0,.9) calc(50% - .5px),rgba(255,255,0,.9) calc(50% + .5px),transparent calc(50% + .5px)),
+linear-gradient(to bottom,transparent calc(50% - .5px),rgba(255,255,0,.9) calc(50% - .5px),rgba(255,255,0,.9) calc(50% + .5px),transparent calc(50% + .5px)),
+linear-gradient(to right,transparent calc(33.33% - .5px),rgba(255,255,255,.45) calc(33.33% - .5px),rgba(255,255,255,.45) calc(33.33% + .5px),transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),rgba(255,255,255,.45) calc(66.66% - .5px),rgba(255,255,255,.45) calc(66.66% + .5px),transparent calc(66.66% + .5px))}
+#lvl{position:absolute;left:10%;right:10%;top:50%;height:0;border-top:3px solid #fff;pointer-events:none;opacity:.9}
+#lvl.ok{border-color:#22c55e}
+#rd{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.6);padding:4px 9px;border-radius:8px;font-size:12px;pointer-events:none}
+#msg{text-align:center;font-size:13px;padding:6px 14px;color:#ddd;min-height:20px}
+.ctrl{display:flex;align-items:center;justify-content:space-around;gap:10px;padding:8px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+.ctrl button,.ctrl .btn{background:rgba(255,255,255,.14);border-color:transparent;color:#fff}
+.ctrl .pri{background:var(--acc)}
+.shut{width:70px;height:70px;border-radius:50%!important;border:4px solid #fff!important;background:#ffffff33!important;padding:0}
+.ctrl input[type=range]{flex:1;max-width:170px;accent-color:#2dd4bf}
+#cmpst{position:relative;width:100%;max-width:640px;aspect-ratio:1/1.05;background:#111;border-radius:14px;overflow:hidden;margin:0 auto;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#cmpst img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;-webkit-touch-callout:default}
+#c2{clip-path:inset(0 0 0 var(--p,50%))}
+#hd{position:absolute;top:0;bottom:0;left:var(--p,50%);width:2px;background:#fff;box-shadow:0 0 4px rgba(0,0,0,.6);pointer-events:none}
+#hd::after{content:"↔";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 6px rgba(0,0,0,.5)}
+.cmp{background:var(--bg);color:var(--fg);overflow:auto}
+.cmp .bar button{background:var(--card);border-color:var(--line);color:var(--fg)}
+.cmp .bd{padding:0 14px 20px}
+</style></head><body>
+
+<main id="home">
+<h1>Foto prima e dopo</h1>
+<div class="row"><input type="text" id="nn" placeholder="Nuovo paziente (nome o codice)" autocomplete="off"><button class="pri" id="nb">Crea</button></div>
+<div id="pl"></div>
+<p class="note">I pazienti e le foto restano solo in questo browser, su questo dispositivo, e non vengono inviati altrove. Se cancelli i dati del sito o cambi dispositivo vanno persi, quindi salva le foto importanti anche nel rullino.</p>
+</main>
+
+<main id="pat" style="display:none">
+<div class="row"><button id="bk">← Pazienti</button></div>
+<h1 id="pn"></h1>
+<div class="row"><label class="btn pri">+ Foto del prima<input type="file" id="up" accept="image/*" multiple style="display:none"></label><button id="del">Elimina paziente</button></div>
+<div id="gr" class="grid"></div>
+<p class="note" id="hint">Carica una o più foto del prima dal rullino. Poi tocca “Scatta dopo”: la foto del prima compare in trasparenza sulla fotocamera.</p>
+</main>
+
+<div class="scr" id="cam">
+<div class="bar"><button id="cx">Chiudi</button><div class="ttl" id="cT"></div><button id="cf">Gira</button></div>
+<div id="wrap"><div id="box"><video id="vid" playsinline muted></video><img id="ghost" alt=""><img id="rev" alt="" style="display:none"><div id="gridc"></div><div id="lvl"></div><div id="rd"></div></div></div>
+<div id="msg"></div>
+<div id="zr"><span>Zoom</span><input type="range" id="zm" min="1" max="3" step="0.05" value="1" aria-label="Zoom"><span id="zv">1.0×</span></div>
+<div class="ctrl" id="cc"><button id="cg">Griglia</button><button class="shut" id="sh" aria-label="Scatta"></button><input type="range" id="go" min="0" max="100" value="45" aria-label="Trasparenza del prima"></div>
+<div class="ctrl" id="cr" style="display:none"><button id="rt">Rifai</button><input type="range" id="go2" min="0" max="100" value="0" aria-label="Controlla allineamento"><button class="pri" id="ok">Salva</button></div>
+<div class="ctrl" id="cb" style="display:none"><label class="btn pri">Apri fotocamera del telefono<input type="file" id="fi" accept="image/*" capture="environment" style="display:none"></label></div>
+</div>
+
+<div class="scr cmp" id="cmp">
+<div class="bar"><button id="mx">Indietro</button><div class="ttl" id="mT"></div><span></span></div>
+<div class="bd">
+<div id="cmpst"><img id="c1" alt="Prima"><img id="c2" alt="Dopo"><div id="hd"></div></div>
+<div class="row" style="justify-content:center"><input type="range" id="cr2" min="0" max="100" value="50" style="width:65%;accent-color:var(--acc)" aria-label="Cursore"><button id="ov">Sovrapposizione</button></div>
+<p class="note" style="text-align:center">Tieni premuto su un’immagine per salvarla nel rullino. A sinistra il prima, a destra il dopo.</p>
+</div></div>
+
+<script>
+var db,pts=[],items=[],P=null,cur=null,stream=null,facing="environment",shot=null,ov=false;
+function $(i){return document.getElementById(i)}
+function openDB(){return new Promise(function(res){try{var q=indexedDB.open("fotopz",1);q.onupgradeneeded=function(){q.result.createObjectStore("pts",{keyPath:"name"});q.result.createObjectStore("ph",{keyPath:"id"})};q.onsuccess=function(){db=q.result;res()};q.onerror=function(){res()}}catch(e){res()}})}
+function st(name,mode,f){return new Promise(function(res){if(!db){res([]);return}var t=db.transaction(name,mode),r=f(t.objectStore(name));t.oncomplete=function(){res(r&&r.result)};t.onerror=function(){res()}})}
+function loadAll(){return st("pts","readonly",function(s){return s.getAll()}).then(function(a){pts=a||[];return st("ph","readonly",function(s){return s.getAll()})}).then(function(a){items=a||[]})}
+function mine(){return items.filter(function(x){return x.patient===P}).sort(function(a,b){return a.t-b.t})}
+
+function home(){
+ $("home").style.display="";$("pat").style.display="none";P=null;
+ var h=$("pl");h.innerHTML="";
+ pts.sort(function(a,b){return a.name.localeCompare(b.name)}).forEach(function(p){
+  var n=items.filter(function(x){return x.patient===p.name}).length,b=document.createElement("button");
+  b.className="pl";var s=document.createElement("span");s.textContent=p.name;var c=document.createElement("span");c.className="note";c.textContent=n+(n===1?" foto":" foto");
+  b.appendChild(s);b.appendChild(c);b.onclick=function(){openPat(p.name)};h.appendChild(b)});
+}
+$("nb").onclick=function(){
+ var n=$("nn").value.trim();if(!n)return;
+ if(pts.some(function(p){return p.name===n})){openPat(n);return}
+ var r={name:n};st("pts","readwrite",function(s){s.put(r)}).then(function(){pts.push(r);$("nn").value="";openPat(n)});
+};
+function openPat(n){P=n;$("home").style.display="none";$("pat").style.display="";$("pn").textContent=n;grid()}
+$("bk").onclick=function(){home()};
+
+function grid(){
+ var g=$("gr");g.innerHTML="";var L=mine();$("hint").style.display=L.length?"none":"";
+ L.forEach(function(it,i){
+  var c=document.createElement("div");c.className="card";
+  var im=document.createElement("div");im.className="im";
+  var a=document.createElement("img");a.src=it.dopo||it.prima;a.alt="";im.appendChild(a);
+  var tg=document.createElement("span");tg.className="tg";tg.textContent=it.dopo?"Dopo":"Prima";im.appendChild(tg);c.appendChild(im);
+  var ac=document.createElement("div");ac.className="ac";
+  var b1=document.createElement("button");b1.className="pri";b1.textContent=it.dopo?"Rifai dopo":"Scatta dopo";b1.onclick=function(){startCam(it)};ac.appendChild(b1);
+  if(it.dopo){var b2=document.createElement("button");b2.textContent="Confronta";b2.onclick=function(){compare(it)};ac.appendChild(b2)}
+  var b3=document.createElement("button");b3.textContent="✕";b3.style.flex="0 0 40px";var k=0;
+  b3.onclick=function(){if(!k){k=1;b3.textContent="Elimina?";setTimeout(function(){k=0;b3.textContent="✕"},2500);return}
+   st("ph","readwrite",function(s){s.delete(it.id)}).then(function(){items=items.filter(function(x){return x.id!==it.id});grid()})};
+  ac.appendChild(b3);c.appendChild(ac);g.appendChild(c)});
+}
+function toData(file,max){return new Promise(function(res){var u=URL.createObjectURL(file),i=new Image();i.onload=function(){var s=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);res({d:c.toDataURL("image/jpeg",.88),w:c.width,h:c.height})};i.onerror=function(){res(null)};i.src=u})}
+$("up").onchange=function(){
+ var fs=[].slice.call(this.files);this.value="";
+ fs.reduce(function(p,f,i){return p.then(function(){return toData(f,1800)}).then(function(r){
+  if(!r)return;var it={id:Date.now()+"-"+i+"-"+Math.random().toString(36).slice(2,6),patient:P,prima:r.d,w:r.w,h:r.h,dopo:null,t:Date.now()+i};
+  return st("ph","readwrite",function(s){s.put(it)}).then(function(){items.push(it)})})},Promise.resolve()).then(grid);
+};
+$("del").onclick=function(){
+ if(!$("del").dataset.k){$("del").dataset.k=1;$("del").textContent="Tocca di nuovo per eliminare";setTimeout(function(){delete $("del").dataset.k;$("del").textContent="Elimina paziente"},3000);return}
+ delete $("del").dataset.k;$("del").textContent="Elimina paziente";
+ var ids=mine().map(function(x){return x.id}),n=P;
+ st("ph","readwrite",function(s){ids.forEach(function(i){s.delete(i)})}).then(function(){return st("pts","readwrite",function(s){s.delete(n)})}).then(function(){items=items.filter(function(x){return x.patient!==n});pts=pts.filter(function(p){return p.name!==n});home()});
+};
+
+var vid=$("vid");
+function fit(){var w=$("wrap"),b=$("box"),vw=(shot?shot.w:cur&&cur.w)||3,vh=(shot?shot.h:cur&&cur.h)||4,s=Math.min(w.clientWidth/vw,w.clientHeight/vh);b.style.width=vw*s+"px";b.style.height=vh*s+"px"}
+window.addEventListener("resize",function(){if($("cam").classList.contains("show"))fit()});
+function orient(e){if(e.beta==null)return;var r=e.gamma||0,p=(e.beta||0)-90;$("rd").textContent="Inclin. "+r.toFixed(1)+"°  Pitch "+p.toFixed(1)+"°";$("lvl").style.transform="rotate("+(-r).toFixed(1)+"deg)";$("lvl").classList.toggle("ok",Math.abs(r)<1.5&&Math.abs(p)<3)}
+function perm(){try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission){DeviceOrientationEvent.requestPermission().then(function(s){if(s==="granted")window.addEventListener("deviceorientation",orient)}).catch(function(){})}else window.addEventListener("deviceorientation",orient)}catch(e){}}
+function stop(){if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}}
+function cam(){
+ stop();var ar=cur&&cur.w?cur.w/cur.h:undefined;
+ return navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:2048},height:{ideal:2048},aspectRatio:ar?{ideal:ar}:undefined},audio:false}).then(function(s){stream=s;vid.srcObject=s;return vid.play()}).then(function(){fit();$("zr").style.display="flex";$("msg").textContent="Allinea il dopo alla foto del prima in trasparenza."});
+}
+function startCam(it){
+ cur=it;shot=null;$("cT").textContent=P;$("zm").value=1;$("zv").textContent="1.0×";vid.style.transform="";$("zr").style.display="none";
+ var g=$("ghost");g.src=it.prima;g.style.display="block";g.style.opacity=$("go").value/100;
+ $("rev").style.display="none";vid.style.display="block";$("cc").style.display="flex";$("cr").style.display="none";$("cb").style.display="none";$("msg").textContent="";
+ $("cam").classList.add("show");fit();perm();
+ if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){cam().catch(noCam)}else noCam();
+}
+function noCam(){
+ vid.style.display="none";$("cc").style.display="none";$("cb").style.display="flex";
+ $("msg").textContent="La fotocamera non è accessibile da questa pagina perché è ospitata dentro Claude. Per avere il prima in trasparenza l’app deve stare su un indirizzo web tutto suo. Intanto puoi usare la fotocamera del telefono: dopo lo scatto controlli l’allineamento.";
+}
+$("fi").onchange=function(){var f=this.files[0];this.value="";if(!f)return;toData(f,1800).then(function(r){if(r)review(r)})};
+$("cx").onclick=function(){stop();$("cam").classList.remove("show");window.removeEventListener("deviceorientation",orient);grid()};
+$("cf").onclick=function(){facing=facing==="environment"?"user":"environment";if(stream)cam().catch(noCam)};
+$("cg").onclick=function(){var g=$("gridc");g.style.display=g.style.display==="block"?"none":"block"};
+$("go").oninput=function(){$("ghost").style.opacity=this.value/100};
+$("zm").oninput=function(){vid.style.transform="scale("+this.value+")";$("zv").textContent=Number(this.value).toFixed(1)+"×"};
+$("sh").onclick=function(){
+ if(!vid.videoWidth||!cur)return;
+ var vw=vid.videoWidth,vh=vid.videoHeight,ar=cur.w/cur.h,z=Number($("zm").value),sw,sh;
+ if(vw/vh>ar){sh=vh;sw=vh*ar}else{sw=vw;sh=vw/ar}
+ sw/=z;sh/=z;
+ var ow=Math.min(cur.w,Math.round(sw)),oh=Math.round(ow/ar),c=document.createElement("canvas");
+ c.width=ow;c.height=oh;c.getContext("2d").drawImage(vid,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,ow,oh);
+ review({d:c.toDataURL("image/jpeg",.88),w:ow,h:oh});
+};
+function review(r){
+ shot=r;$("rev").src=r.d;$("rev").style.display="block";vid.style.display="none";
+ var g=$("ghost");g.src=cur.prima;g.style.display="block";g.style.opacity=0;$("go2").value=0;
+ $("cc").style.display="none";$("cb").style.display="none";$("zr").style.display="none";$("cr").style.display="flex";$("msg").textContent="Muovi il cursore per controllare l’allineamento con il prima.";fit();
+}
+$("go2").oninput=function(){$("ghost").style.opacity=this.value/100};
+$("rt").onclick=function(){startCam(cur)};
+$("ok").onclick=function(){
+ cur.dopo=shot.d;
+ st("ph","readwrite",function(s){s.put(cur)}).then(function(){$("cx").onclick()});
+};
+
+function setp(v){if(!ov)$("cmpst").style.setProperty("--p",v+"%");$("cr2").value=v}
+function compare(it){
+ $("c1").src=it.prima;$("c2").src=it.dopo;$("mT").textContent=P;ov=false;$("ov").classList.remove("pri");
+ $("hd").style.display="block";$("c2").style.clipPath="";$("c2").style.opacity=1;setp(50);$("cmp").classList.add("show");
+}
+$("cr2").oninput=function(){if(ov)$("c2").style.opacity=this.value/100;else setp(this.value)};
+$("ov").onclick=function(){ov=!ov;this.classList.toggle("pri",ov);$("hd").style.display=ov?"none":"block";if(ov){$("c2").style.clipPath="none";$("c2").style.opacity=.5;$("cr2").value=50}else{$("c2").style.clipPath="";$("c2").style.opacity=1;setp(50)}};
+var dn=false;function dr(e){if(ov)return;var r=$("cmpst").getBoundingClientRect();setp(Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)))}
+$("cmpst").addEventListener("pointerdown",function(e){dn=true;dr(e)});
+window.addEventListener("pointermove",function(e){if(dn)dr(e)});window.addEventListener("pointerup",function(){dn=false});
+$("mx").onclick=function(){$("cmp").classList.remove("show")};
+openDB().then(loadAll).then(home);
+</script>
+</body></html>
